@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: shop_db
+    environment:
+      POSTGRES_USER: shop_user
+      POSTGRES_PASSWORD: shop_pass
+      POSTGRES_DB: shop_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - shop_network
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: shop_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@shop.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    networks:
+      - shop_network
+
+  db-setup:
+    image: python:3.11-slim
+    container_name: shop_db_setup
+    depends_on:
+      - postgres
+    volumes:
+      - ./:/app
+    working_dir: /app
+    environment:
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_USER: shop_user
+      DB_PASSWORD: shop_pass
+      DB_NAME: shop_db
+    command: sh -c "pip install --no-cache-dir psycopg2-binary tabulate && python create_db.py"
+    networks:
+      - shop_network
+
+networks:
+  shop_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
